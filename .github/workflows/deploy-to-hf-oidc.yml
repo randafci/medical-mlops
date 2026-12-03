@@ -19,7 +19,7 @@ jobs:
       contents: read    # lets the job check out the code
 
     env:
-      HF_USER: YOUR_HF_USERNAME   # <-- change to your Hugging Face username
+      HF_USER: randafci       # <-- change to your Hugging Face username
       SPACE: diabetes-space       # <-- your Space name
 
     steps:
