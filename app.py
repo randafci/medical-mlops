@@ -14,6 +14,7 @@ def predict(Pregnancies, Glucose, BloodPressure, SkinThickness,
     return {"At risk": p, "Low risk": 1 - p}, verdict
 
 demo = gr.Interface(
+
     fn=predict,
     title="🩺 Diabetes Risk Predictor",
     description=f"Enter the patient's data to estimate diabetes risk. "
@@ -29,7 +30,7 @@ demo = gr.Interface(
         gr.Number(label="Age", value=33),
     ],
     outputs=[gr.Label(label="Risk"), gr.Markdown()],
-    flagging_mode="never",
+    allow_flagging="never",
 )
 
 if __name__ == "__main__":
