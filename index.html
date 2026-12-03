@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diabetes Risk Predictor</title>
+<style>
+  :root{--navy:#1f4e79;--gold:#c79a3a;--line:#dfe5ec}
+  *{box-sizing:border-box} body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#eef3f8;color:#1a1a1a;margin:0;padding:24px}
+  .card{max-width:560px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px;box-shadow:0 6px 24px rgba(31,78,121,.08)}
+  h1{color:var(--navy);font-size:22px;margin:0 0 2px} p.sub{color:#667;margin:0 0 16px;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  label{display:block;font-size:13px;font-weight:600;margin:6px 0 3px;color:#334}
+  input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+  button{margin-top:18px;width:100%;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:600;cursor:pointer}
+  button:hover{background:#163258}
+  .result{margin-top:18px;padding:16px;border-radius:10px;text-align:center;display:none;background:#f6f9fc;border:1px solid var(--line)}
+  .pct{font-size:32px;font-weight:700;color:var(--navy)}
+  .bar{height:14px;border-radius:7px;background:#e6ebf2;overflow:hidden;margin:10px 0}
+  .fill{height:100%;background:var(--gold);width:0%;transition:width .4s}
+  .flag{font-weight:700;margin-top:6px}
+</style></head>
+<body><div class="card">
+  <h1>Diabetes Risk Predictor</h1>
+  <p class="sub">Enter the patient's data — the model returns the probability of diabetes.</p>
+  <div class="grid">
+    <div><label>Pregnancies</label><input id="Pregnancies" type="number" value="2"></div>
+    <div><label>Glucose</label><input id="Glucose" type="number" value="120"></div>
+    <div><label>Blood pressure</label><input id="BloodPressure" type="number" value="70"></div>
+    <div><label>Skin thickness</label><input id="SkinThickness" type="number" value="20"></div>
+    <div><label>Insulin</label><input id="Insulin" type="number" value="80"></div>
+    <div><label>BMI</label><input id="BMI" type="number" step="0.1" value="32"></div>
+    <div><label>Pedigree function</label><input id="DiabetesPedigreeFunction" type="number" step="0.01" value="0.4"></div>
+    <div><label>Age</label><input id="Age" type="number" value="33"></div>
+  </div>
+  <button onclick="go()">Predict</button>
+  <div id="res" class="result">
+    <div class="pct" id="pct">–</div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="flag" id="flag"></div>
+  </div>
+</div>
+<script>
+const FIELDS=["Pregnancies","Glucose","BloodPressure","SkinThickness","Insulin","BMI","DiabetesPedigreeFunction","Age"];
+async function go(){
+  const body={}; FIELDS.forEach(f=>body[f]=parseFloat(document.getElementById(f).value));
+  const r=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json(); const p=Math.round(d.diabetes_probability*100);
+  res.style.display="block"; pct.textContent=p+"%"; fill.style.width=p+"%";
+  flag.textContent = d.prediction==="At risk" ? "⚠ At risk" : "✓ Low risk";
+  flag.style.color = d.prediction==="At risk" ? "#b02a2a" : "#2e7d32";
+}
+</script></body></html>
