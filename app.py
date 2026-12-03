@@ -1,39 +1,36 @@
-# app.py — Step 6: serve the model behind a web API + a web page.
-# Run locally:  uvicorn app:app --reload   then open http://127.0.0.1:8000
-import json, pathlib, pandas as pd, joblib
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+# app.py — Gradio web app (free on Hugging Face Spaces, no Docker, no credit card).
+# Run locally:  python app.py   → opens a local web page.
+import gradio as gr
+from model_api import score, META
 
-app = FastAPI(title="Diabetes Risk API")
+def predict(Pregnancies, Glucose, BloodPressure, SkinThickness,
+            Insulin, BMI, DiabetesPedigreeFunction, Age):
+    p = score({
+        "Pregnancies": Pregnancies, "Glucose": Glucose, "BloodPressure": BloodPressure,
+        "SkinThickness": SkinThickness, "Insulin": Insulin, "BMI": BMI,
+        "DiabetesPedigreeFunction": DiabetesPedigreeFunction, "Age": Age,
+    })
+    verdict = f"### {'⚠ At risk' if p >= 0.5 else '✓ Low risk'} — {p*100:.0f}% probability of diabetes"
+    return {"At risk": p, "Low risk": 1 - p}, verdict
 
-# Load the trained pipeline (preprocessing + model) ONCE at startup.
-model = joblib.load("model.joblib")
-META = json.load(open("metrics.json"))
-FEATURES = META["features"]
+demo = gr.Interface(
+    fn=predict,
+    title="🩺 Diabetes Risk Predictor",
+    description=f"Enter the patient's data to estimate diabetes risk. "
+                f"Model: {META['model']} · recall={META['recall']} · precision={META['precision']}.",
+    inputs=[
+        gr.Number(label="Pregnancies", value=2),
+        gr.Number(label="Glucose", value=120),
+        gr.Number(label="Blood pressure", value=70),
+        gr.Number(label="Skin thickness", value=20),
+        gr.Number(label="Insulin", value=80),
+        gr.Number(label="BMI", value=32),
+        gr.Number(label="Diabetes pedigree function", value=0.4),
+        gr.Number(label="Age", value=33),
+    ],
+    outputs=[gr.Label(label="Risk"), gr.Markdown()],
+    flagging_mode="never",
+)
 
-# The 8 inputs the model expects (same names/order as training).
-class Patient(BaseModel):
-    Pregnancies: float = 2
-    Glucose: float = 120
-    BloodPressure: float = 70
-    SkinThickness: float = 20
-    Insulin: float = 80
-    BMI: float = 32
-    DiabetesPedigreeFunction: float = 0.4
-    Age: float = 33
-
-@app.get("/health")                      # used by the cloud to check the service is alive
-def health():
-    return {"status": "ok", "model": META["model"]}
-
-@app.post("/predict")                    # the prediction endpoint
-def predict(p: Patient):
-    row = pd.DataFrame([[getattr(p, f) for f in FEATURES]], columns=FEATURES)
-    proba = float(model.predict_proba(row)[:, 1][0])
-    return {"diabetes_probability": round(proba, 3),
-            "prediction": "At risk" if proba >= 0.5 else "Low risk"}
-
-@app.get("/", response_class=HTMLResponse)   # serve the web interface
-def home():
-    return pathlib.Path("index.html").read_text()
+if __name__ == "__main__":
+    demo.launch()

@@ -1,0 +1,50 @@
+# CI/CD to a Hugging Face Space — SECURE version (Trusted Publisher / OIDC).
+# No long-lived HF_TOKEN secret is stored anywhere. On every push GitHub mints a
+# short-lived token (valid ~1 hour, write access to this ONE Space), the hf CLI
+# exchanges it automatically, uploads the files, and the Space rebuilds & redeploys.
+name: CI-CD to Hugging Face Space (OIDC)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+
+    # These two lines are what make OIDC work — no secret needed.
+    permissions:
+      id-token: write   # lets the job request a GitHub OIDC token
+      contents: read    # lets the job check out the code
+
+    env:
+      HF_USER: YOUR_HF_USERNAME   # <-- change to your Hugging Face username
+      SPACE: diabetes-space       # <-- your Space name
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---------- CI: run the tests ----------
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install scikit-learn pandas numpy joblib pytest
+      - run: python train.py       # produce model.joblib
+      - run: pytest -q             # stop here if a test fails
+
+      # ---------- Install the Hugging Face CLI (it does the OIDC exchange itself) ----------
+      - name: Install the hf CLI
+        run: |
+          curl -LsSf https://hf.co/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # ---------- CD: upload to the Space → auto rebuild & deploy ----------
+      # HF_OIDC_RESOURCE tells the CLI which repo the token is for. The CLI detects
+      # GitHub Actions, performs the token exchange, and uses the result automatically.
+      - name: Upload to Hugging Face Space
+        env:
+          HF_OIDC_RESOURCE: spaces/${{ env.HF_USER }}/${{ env.SPACE }}
+        run: |
+          hf upload "${HF_USER}/${SPACE}" . . \
+            --repo-type space \
+            --commit-message "ci: deploy from ${GITHUB_SHA::7}"
