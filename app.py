@@ -3,6 +3,16 @@
 import gradio as gr
 from model_api import score, META
 
+
+try:
+    import spaces
+    gpu = spaces.GPU          # on ZeroGPU: registers the function with the scheduler
+except Exception:
+    def gpu(fn):              # local / non-Spaces: do nothing
+        return fn
+
+@gpu
+            
 def predict(Pregnancies, Glucose, BloodPressure, SkinThickness,
             Insulin, BMI, DiabetesPedigreeFunction, Age):
     p = score({
