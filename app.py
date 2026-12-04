@@ -5,7 +5,8 @@ from model_api import score, META
 
 
 try:
-    import spaces
+    from importlib import import_module
+    spaces = import_module("spaces")
     gpu = spaces.GPU          # on ZeroGPU: registers the function with the scheduler
 except Exception:
     def gpu(fn):              # local / non-Spaces: do nothing
