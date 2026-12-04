@@ -1,11 +1,12 @@
 # app.py — Gradio web app (free on Hugging Face Spaces, no Docker, no credit card).
 # Run locally:  python app.py   → opens a local web page.
-import gradio as gr
+from importlib import import_module
+
+gr = import_module("gradio")
 from model_api import score, META
 
 
 try:
-    from importlib import import_module
     spaces = import_module("spaces")
     gpu = spaces.GPU          # on ZeroGPU: registers the function with the scheduler
 except Exception:
