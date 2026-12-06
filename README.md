@@ -1,21 +1,17 @@
----
-title: Diabetes Risk Predictor
-emoji: 🩺
-colorFrom: blue
-colorTo: indigo
-sdk: gradio
-sdk_version: 5.44.1
-app_file: app.py
-pinned: false
-license: mit
----
+# Diabetes Risk Predictor — Streamlit (FREE, no credit card)
 
-# Diabetes Risk Predictor — Hugging Face Space (Gradio, FREE)
-
-A machine-learning model served as a web app on a **free Hugging Face Space** — **no Docker, no credit card**.
+A machine-learning model served as a web app on **Streamlit Community Cloud** — free, no credit card, CPU.
 Problem: predict diabetes from patient data (Pima Indians Diabetes dataset).
 
 - `train.py` — train & save the model (`model.joblib`)
 - `model_api.py` — the prediction logic (testable)
-- `app.py` — the Gradio web interface
-- See **`DEPLOY_STEPS.md`** for the full step-by-step deploy + CI/CD guide.
+- `streamlit_app.py` — the web interface
+- `test_app.py` — unit test for the prediction logic
+- `.github/workflows/ci.yml` — CI: runs the tests on every push
+- See **`DEPLOY_STREAMLIT.md`** for the full step-by-step deploy guide.
+
+## Run locally
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```

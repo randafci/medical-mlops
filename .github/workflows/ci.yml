@@ -1,0 +1,19 @@
+# CI only: every push runs the tests. Deployment is automatic on Streamlit
+# Community Cloud — it watches the GitHub repo and redeploys on every push.
+name: CI (tests)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt pytest
+      - run: python train.py     # retrain so model.joblib matches the pinned library versions
+      - run: pytest -q           # fail the build if a test fails
